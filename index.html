@@ -40,6 +40,14 @@
     .question, .explorer-panel, .methods { margin-top: 1.25rem; padding: clamp(1rem, 3vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; box-shadow: 0 .25rem 1rem rgb(20 32 44 / 7%); }
     .answer { margin: .4rem 0 1rem; font-size: 1.02rem; }
     .answer strong { color: var(--primary); }
+    .answer-summary { margin: 0 0 .85rem; line-height: 1.55; }
+    .answer-detail { margin-top: .85rem; }
+    .answer-detail h3 { margin-bottom: .55rem; font-size: 1rem; }
+    .answer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .55rem; }
+    .answer-item { min-width: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--primary-soft); line-height: 1.45; overflow-wrap: anywhere; }
+    .answer-item strong { display: block; margin-bottom: .15rem; }
+    .month-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .month-grid .answer-item { text-align: center; }
     .chart { width: 100%; min-height: 18rem; margin-top: .75rem; }
     .chart svg { display: block; width: 100%; height: auto; max-height: 34rem; }
     .chart text { fill: var(--text); font-size: 12px; }
@@ -52,6 +60,8 @@
     .chart .dot-alt { fill: var(--accent); }
     .controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
     .controls label, .live-controls label { display: grid; gap: .35rem; font-weight: 700; }
+    .controls label, .live-controls label { min-width: 0; }
+    .controls input, .controls select, .live-controls input, .live-controls select { min-width: 0; max-width: 100%; width: 100%; }
     .live-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem; }
     .range-row { display: grid; grid-template-columns: minmax(5.5rem, .6fr) minmax(0, 2fr) minmax(5.5rem, .6fr); gap: .65rem; align-items: end; }
     .range-row input[type="range"] { width: 100%; min-height: 2rem; padding: 0; }
@@ -81,9 +91,10 @@
       .key-grid { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 560px) {
-      main { padding: 1.25rem .75rem 3rem; }
+      main { width: 100%; max-width: 100vw; padding: 1.25rem .5rem 3rem; }
       .topbar { align-items: center; }
       .controls, .live-controls, .feature-grid, .key-grid, .comparison { grid-template-columns: 1fr; }
+      .answer-grid, .month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .range-row { grid-template-columns: 1fr 1fr; }
       .range-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
       .map-wrap, #map { min-height: 22rem; height: 22rem; }
@@ -104,23 +115,23 @@
     <p id="status" class="status" role="status">Loading the sales data&hellip;</p>
     <div id="page" hidden>
       <section id="q1" class="question"><h2>Q1. Highest median sale price</h2><p id="q1-answer" class="answer"></p><div id="q1-chart" class="chart"></div></section>
-      <section id="q2" class="question"><h2>Q2. Mean versus median by city</h2><p id="q2-answer" class="answer"></p><div id="q2-chart" class="chart"></div></section>
-      <section id="q3" class="question"><h2>Q3. Mean-price rank changes</h2><p id="q3-answer" class="answer"></p><div id="q3-chart" class="chart"></div></section>
-      <section id="q4" class="question"><h2>Q4. 2024 to 2025 campus-area median prices</h2><p id="q4-answer" class="answer"></p><div id="q4-chart" class="chart"></div></section>
+      <section id="q2" class="question"><h2>Q2. Mean versus median by city</h2><div id="q2-answer" class="answer"></div><div id="q2-chart" class="chart"></div></section>
+      <section id="q3" class="question"><h2>Q3. Mean-price rank changes</h2><div id="q3-answer" class="answer"></div><div id="q3-chart" class="chart"></div></section>
+      <section id="q4" class="question"><h2>Q4. 2024 to 2025 campus-area median prices</h2><div id="q4-answer" class="answer"></div><div id="q4-chart" class="chart"></div></section>
       <section id="q5" class="question"><h2>Q5. Median days on market by campus area</h2><p id="q5-answer" class="answer"></p><div id="q5-chart" class="chart"></div></section>
       <section id="q6" class="question"><h2>Q6. Annual property-tax burden by campus area</h2><p id="q6-answer" class="answer"></p><div id="q6-chart" class="chart"></div></section>
       <section id="q7" class="question">
         <h2>Q7. Lowest median price for an exact bedroom count</h2>
         <div class="live-controls"><label>Number of bedrooms<input id="q7-beds" type="number" min="0" step="1" value="3"></label></div>
-        <p id="q7-answer" class="answer"></p><div id="q7-chart" class="chart"></div>
+        <div id="q7-answer" class="answer"></div><div id="q7-chart" class="chart"></div>
       </section>
       <section id="q8" class="question">
         <h2>Q8. Shortest median days on market in a price range</h2>
         <div class="live-controls">
-          <label>Minimum price<input id="q8-min" type="number" step="any" value="10000"></label>
-          <label>Maximum price<input id="q8-max" type="number" step="any" value="500000"></label>
+          <label>Minimum price<input id="q8-min" type="number" min="10000" max="5000000" step="any" value="10000"></label>
+          <label>Maximum price<input id="q8-max" type="number" min="10000" max="5000000" step="any" value="500000"></label>
         </div>
-        <p id="q8-answer" class="answer"></p><div id="q8-chart" class="chart"></div>
+        <div id="q8-answer" class="answer"></div><div id="q8-chart" class="chart"></div>
       </section>
       <section id="q9" class="question">
         <h2>Q9. Monthly sales for a city and year</h2>
@@ -128,16 +139,16 @@
           <label>City<select id="q9-city"></select></label>
           <label>Year<select id="q9-year"></select></label>
         </div>
-        <p id="q9-answer" class="answer"></p><div id="q9-chart" class="chart"></div>
+        <div id="q9-answer" class="answer"></div><div id="q9-chart" class="chart"></div>
       </section>
       <section id="q10" class="question">
         <h2>Q10. Median distance to campus under budget and bedroom limits</h2>
         <div class="live-controls">
           <label>Campus area<select id="q10-campus"></select></label>
-          <label>Maximum budget<input id="q10-budget" type="number" step="any" value="500000"></label>
+          <label>Maximum budget<input id="q10-budget" type="number" min="10000" max="5000000" step="any" value="500000"></label>
           <label>Minimum bedrooms<input id="q10-beds" type="number" min="0" step="1" value="3"></label>
         </div>
-        <p id="q10-answer" class="answer"></p><div id="q10-chart" class="chart"></div>
+        <div id="q10-answer" class="answer"></div><div id="q10-chart" class="chart"></div>
       </section>
 
       <section class="explorer-panel" aria-labelledby="explorer-heading">
@@ -245,6 +256,12 @@
     function integer(v) { return Number.isFinite(v) ? new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(v) : "No data"; }
     function percent(v, digits=1) { return Number.isFinite(v) ? `${v.toFixed(digits)}%` : "No data"; }
     function oneDecimal(v) { return Number.isFinite(v) ? v.toFixed(1) : "No data"; }
+    function answerDetail(title, items, extraClass="") {
+      return `<div class="answer-detail"><h3>${escapeHtml(title)}</h3><div class="answer-grid ${extraClass}">${items.join("")}</div></div>`;
+    }
+    function answerItem(label, value, detail="") {
+      return `<div class="answer-item"><strong>${escapeHtml(label)}</strong>${value}${detail?`<br><span class="muted">${detail}</span>`:""}</div>`;
+    }
     function daysOnMarket(r) {
       if (!r.list_date || !r.contract_date) return NaN;
       const a = Date.parse(r.list_date + "T00:00:00Z"), b = Date.parse(r.contract_date + "T00:00:00Z");
@@ -333,7 +350,8 @@
       const q2Ties=q2.filter(d=>d.gap===largest.gap);
       const highRows=records.filter(r=>cityLabel(r)===largest.label&&finitePrice(r)>SCOPE_MAX);
       const highMax=Math.max(...highRows.map(finitePrice));
-      $("q2-answer").innerHTML=`${q2Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q2Ties.length===1?"has":"have"} the largest mean-minus-median gap: <strong>${percent(largest.gap)}</strong> (mean ${currency(largest.mean)}, median ${currency(largest.median)}). ${highRows.length?`${integer(highRows.length)} sale${highRows.length===1?"":"s"} above $5,000,000, including a ${currency(highMax)} sale, create a high-price tail that pulls the mean upward.`:"The city's upper-priced sales pull the mean above the median."} Every city's mean and median: ${q2.map(d=>`${escapeHtml(d.label)} — mean ${currency(d.mean)}, median ${currency(d.median)}`).join("; ")}.`;
+      const q2Summary=`${q2Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q2Ties.length===1?"has":"have"} the largest mean-minus-median gap: <strong>${percent(largest.gap)}</strong> (mean ${currency(largest.mean)}, median ${currency(largest.median)}). ${highRows.length?`${integer(highRows.length)} sale${highRows.length===1?"":"s"} above $5,000,000, including a ${currency(highMax)} sale, create a high-price tail that pulls the mean upward.`:"The city's upper-priced sales pull the mean above the median."}`;
+      $("q2-answer").innerHTML=`<p class="answer-summary">${q2Summary}</p>${answerDetail("Every city",q2.map(d=>answerItem(d.label,`Mean ${currency(d.mean)}<br>Median ${currency(d.median)}`,`Gap ${percent(d.gap)}`)))}`;
       pairedBar("q2-chart",q2.map(d=>({label:d.label,first:d.mean,second:d.median,extra:`gap ${percent(d.gap)}`})),"Mean and median sale price by city","Mean","Median",currency);
 
       const q3=cities.map(city=>{
@@ -348,7 +366,8 @@
       const scopedRank=rankBy("scoped").map(d=>({...d,scopedRank:d.rank}));
       const rankMap=new Map(scopedRank.map(d=>[d.label,d.scopedRank]));
       const changes=allRank.map(d=>({...d,scopedRank:rankMap.get(d.label),change:Math.abs(d.allRank-rankMap.get(d.label))})).sort((a,b)=>b.change-a.change);
-      $("q3-answer").innerHTML=changes.map(d=>d.change?`<strong>${escapeHtml(d.label)}</strong> changed from rank ${d.allRank} to rank ${d.scopedRank} (${d.change} position${d.change===1?"":"s"})`:`<strong>${escapeHtml(d.label)}</strong> stayed at rank ${d.allRank}`).join(". ")+". Both rankings: "+allRank.map(d=>`${escapeHtml(d.label)} all rows #${d.allRank}, scoped #${rankMap.get(d.label)}`).join("; ")+". Tied mean values share the same rank.";
+      const changedCount=changes.filter(d=>d.change).length;
+      $("q3-answer").innerHTML=`<p class="answer-summary">${integer(changedCount)} of ${integer(changes.length)} cities changed rank after applying the $10,000-$5,000,000 price scope. Tied mean values share the same rank.</p>${answerDetail("Rank changes",changes.map(d=>answerItem(d.label,d.change?`Rank ${d.allRank} → Rank ${d.scopedRank}`:`Stayed at Rank ${d.allRank}`,d.change?`${d.change} position${d.change===1?"":"s"}`:"")))}${answerDetail("Both rankings",allRank.map(d=>answerItem(d.label,`All rows: #${d.allRank}<br>Scoped: #${rankMap.get(d.label)}`)))}`;
       pairedBar("q3-chart",allRank.map(d=>({label:d.label,first:d.allRank,second:rankMap.get(d.label)})),"City rank by mean sale price using all rows and scoped prices","All rows rank","$10,000-$5,000,000 rank",v=>`#${integer(v)}`);
 
       const campuses=[...new Set(records.map(r=>r.university))].sort();
@@ -359,7 +378,8 @@
         return {label:campus,p24:price2024,p25:price2025,change:(price2025-price2024)/price2024*100};
       }).filter(d=>Number.isFinite(d.change));
       const q4Largest=[...q4].sort((a,b)=>b.change-a.change)[0], q4Ties=q4.filter(d=>d.change===q4Largest.change), decreases=q4.filter(d=>d.change<0).sort((a,b)=>a.change-b.change);
-      $("q4-answer").innerHTML=`${q4Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} had the largest increase: <strong>${percent(q4Largest.change)}</strong>. ${decreases.length?`Campus areas with decreases: ${decreases.map(d=>`${escapeHtml(d.label)} (${percent(d.change)})`).join(", ")}.`:"No campus area had a decrease."} Percent changes by campus area: ${q4.map(d=>`${escapeHtml(d.label)} ${percent(d.change)} (2024 ${currency(d.p24)}; 2025 ${currency(d.p25)})`).join("; ")}.`;
+      const q4Summary=`${q4Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} had the largest increase: <strong>${percent(q4Largest.change)}</strong>. ${decreases.length?`${integer(decreases.length)} campus area${decreases.length===1?"":"s"} had a decrease.`:"No campus area had a decrease."}`;
+      $("q4-answer").innerHTML=`<p class="answer-summary">${q4Summary}</p>${answerDetail("Percent change by campus area",q4.map(d=>answerItem(d.label,percent(d.change),`2024 ${currency(d.p24)} · 2025 ${currency(d.p25)}`)))}`;
       divergingBar("q4-chart",q4.sort((a,b)=>b.change-a.change).map(d=>({label:d.label,value:d.change})),"Percent change in campus-area median sale price, 2024 to 2025",v=>percent(v));
 
       const q5=campuses.map(campus=>{
@@ -436,26 +456,39 @@
     }
     function renderLive() {
       const cities=[...new Set(records.map(cityLabel))].sort();
-      let b=number($("q7-beds").value);
-      const q7All=cities.map(city=>{
+      const bRaw=$("q7-beds").value;
+      const b=number(bRaw);
+      const validBedrooms=Number.isFinite(b)&&bRaw!==""&&b>=0&&Number.isInteger(b);
+      const q7All=validBedrooms?cities.map(city=>{
         const rs=records.filter(r=>cityLabel(r)===city&&Number(r.beds)===b&&inScope(r)), ps=rs.map(r=>finitePrice(r)).filter(Number.isFinite);
         return {label:city,value:median(ps),count:rs.length};
-      });
+      }):[];
       const q7=q7All.filter(d=>Number.isFinite(d.value)).sort((a,b)=>a.value-b.value);
       const q7Ties=q7.length?q7.filter(d=>d.value===q7[0].value):[];
-      $("q7-answer").innerHTML=q7.length?`${q7Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q7Ties.length===1?"has":"have"} the lowest median sale price for exactly ${integer(b)} bedrooms: <strong>${currency(q7[0].value)}</strong>. Every city (median sale price; number of sales): ${q7All.map(d=>`${escapeHtml(d.label)} ${Number.isFinite(d.value)?currency(d.value):"no matching sales"}; n=${integer(d.count)}`).join("; ")}.`:"No sales match exactly "+integer(b)+" bedrooms in the $10,000-$5,000,000 scope. Every city has 0 matching sales.";
-      horizontalBar("q7-chart",q7.map(d=>({label:d.label,value:d.value,count:d.count})),"Q7 median sale price and sales count",v=>currency(v));
-      const inputMin=number($("q8-min").value), inputMax=number($("q8-max").value);
-      const lo=Math.max(SCOPE_MIN,Number.isFinite(inputMin)?inputMin:SCOPE_MIN), hi=Math.min(SCOPE_MAX,Number.isFinite(inputMax)?inputMax:SCOPE_MAX);
+      $("q7-answer").innerHTML=!validBedrooms
+        ?'<p class="answer-summary">Enter a whole number of bedrooms that is zero or greater.</p>'
+        :q7.length
+        ?`<p class="answer-summary">${q7Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q7Ties.length===1?"has":"have"} the lowest median sale price for exactly ${integer(b)} bedrooms: <strong>${currency(q7[0].value)}</strong>.</p>${answerDetail("Every city",q7All.map(d=>answerItem(d.label,Number.isFinite(d.value)?currency(d.value):"No matching sales",`${integer(d.count)} sale${d.count===1?"":"s"}`)))}`
+        :`<p class="answer-summary">No sales match exactly ${integer(b)} bedrooms in the $10,000-$5,000,000 scope. Every city has 0 matching sales.</p>`;
+      horizontalBar("q7-chart",validBedrooms?q7.map(d=>({label:d.label,value:d.value,count:d.count})):[],"Q7 median sale price and sales count",v=>currency(v));
+      const minValue=$("q8-min").value, maxValue=$("q8-max").value;
+      const inputMin=number(minValue), inputMax=number(maxValue);
+      const minValid=minValue!==""&&Number.isFinite(inputMin);
+      const maxValid=maxValue!==""&&Number.isFinite(inputMax);
+      const lo=Math.max(SCOPE_MIN,minValid?inputMin:SCOPE_MIN), hi=Math.min(SCOPE_MAX,maxValid?inputMax:SCOPE_MAX);
       const q8All=lo<=hi?cities.map(city=>{
-        const rs=records.filter(r=>r.city===city&&finitePrice(r)>=lo&&finitePrice(r)<=hi&&inScope(r));
+        const rs=records.filter(r=>cityLabel(r)===city&&finitePrice(r)>=lo&&finitePrice(r)<=hi&&inScope(r));
         const ds=rs.map(daysOnMarket).filter(Number.isFinite);
         return {label:city,value:median(ds),count:ds.length};
       }).map(d=>Number.isFinite(d.value)?d:{...d,count:0}):cities.map(city=>({label:city,value:NaN,count:0}));
       const q8=q8All.filter(d=>Number.isFinite(d.value)).sort((a,b)=>a.value-b.value);
       const q8Ties=q8.length?q8.filter(d=>d.value===q8[0].value):[];
-      $("q8-answer").innerHTML=q8.length?`${q8Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q8Ties.length===1?"has":"have"} the shortest median days on market in the effective range ${currency(lo)}-${currency(hi)}: <strong>${oneDecimal(q8[0].value)} days</strong>. Every city (median days; sales used): ${q8All.map(d=>`${escapeHtml(d.label)} ${Number.isFinite(d.value)?`${oneDecimal(d.value)} days`:"no usable sales"}; n=${integer(d.count)}`).join("; ")}.`:"No sales have both list and contract dates in this price range. Every city has 0 usable sales.";
-      horizontalBar("q8-chart",q8.map(d=>({label:d.label,value:d.value,count:d.count})),"Median days on market",v=>`${oneDecimal(v)} days`);
+      $("q8-answer").innerHTML=lo>hi
+        ?"<p class=\"answer-summary\">The minimum price is greater than the maximum price. Reverse or widen the range to see results.</p>"
+        :q8.length
+        ?`<p class="answer-summary">${q8Ties.map(d=>`<strong>${escapeHtml(d.label)}</strong>`).join(", ")} ${q8Ties.length===1?"has":"have"} the shortest median days on market in the effective range ${currency(lo)}-${currency(hi)}: <strong>${oneDecimal(q8[0].value)} days</strong>.</p>${answerDetail("Every city",q8All.map(d=>answerItem(d.label,Number.isFinite(d.value)?`${oneDecimal(d.value)} days`:"No usable sales",`${integer(d.count)} usable sale${d.count===1?"":"s"}`)))}`
+        :"<p class=\"answer-summary\">No sales have both list and contract dates in this price range. Every city has 0 usable sales.</p>";
+      horizontalBar("q8-chart",lo<=hi?q8.map(d=>({label:d.label,value:d.value,count:d.count})) :[],"Median days on market",v=>`${oneDecimal(v)} days`);
 
       const city=$("q9-city").value, year=$("q9-year").value;
       const counts=Array.from({length:12},(_,i)=>{
@@ -463,15 +496,28 @@
         return records.filter(r=>cityLabel(r)===city&&r.sale_date?.startsWith(prefix)).length;
       });
       const max=Math.max(...counts), monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
-      const peak=counts.map((v,i)=>({v,i})).filter(d=>d.v===max).map(d=>monthNames[d.i]).join(" and ");
-      $("q9-answer").innerHTML=`<strong>${escapeHtml(city)}</strong> recorded <strong>${integer(sum(counts))} sales</strong> in ${escapeHtml(year)}. ${peak} had the most, with <strong>${integer(max)} sales</strong>. Monthly counts: ${monthNames.map((m,i)=>`${m} ${integer(counts[i])}`).join("; ")}.`;
+      const total=sum(counts);
+      const peak=total>0?counts.map((v,i)=>({v,i})).filter(d=>d.v===max).map(d=>monthNames[d.i]).join(" and "):"";
+      const q9Summary=total>0
+        ?`<strong>${escapeHtml(city)}</strong> recorded <strong>${integer(total)} sales</strong> in ${escapeHtml(year)}. ${escapeHtml(peak)} had the most, with <strong>${integer(max)} sales</strong>.`
+        :`<strong>${escapeHtml(city)}</strong> recorded <strong>0 sales</strong> in ${escapeHtml(year)}.`;
+      $("q9-answer").innerHTML=`<p class="answer-summary">${q9Summary}</p>${answerDetail("Monthly counts",monthNames.map((m,i)=>answerItem(m,`${integer(counts[i])} sales`)),"month-grid")}`;
       lineChart("q9-chart",monthNames.map(m=>m.slice(0,3)),[{name:"Sales",values:counts,format:v=>`${integer(v)} sales`}]);
 
-      const campus=$("q10-campus").value, enteredBudget=number($("q10-budget").value), budget=Math.min(SCOPE_MAX,enteredBudget), beds=number($("q10-beds").value)||0;
-      const rs=records.filter(r=>Number.isFinite(budget)&&budget>=SCOPE_MIN&&r.university===campus&&finitePrice(r)>=SCOPE_MIN&&finitePrice(r)<=budget&&number(r.beds)>=beds);
+      const campus=$("q10-campus").value, budgetValue=$("q10-budget").value, bedsValue=$("q10-beds").value;
+      const enteredBudget=number(budgetValue), enteredBeds=number(bedsValue);
+      const validBudget=budgetValue!==""&&Number.isFinite(enteredBudget);
+      const validBeds=bedsValue!==""&&Number.isFinite(enteredBeds)&&enteredBeds>=0&&Number.isInteger(enteredBeds);
+      const budget=Math.min(SCOPE_MAX,enteredBudget);
+      const beds=Math.floor(enteredBeds);
+      const rs=validBudget&&validBeds?records.filter(r=>budget>=SCOPE_MIN&&r.university===campus&&finitePrice(r)>=SCOPE_MIN&&finitePrice(r)<=budget&&number(r.beds)>=beds):[];
       const ds=rs.map(r=>number(r.miles_to_campus)).filter(Number.isFinite);
       const med=median(ds);
-      $("q10-answer").innerHTML=Number.isFinite(med)?`<strong>${integer(rs.length)} sales</strong> at ${escapeHtml(campus)} meet a maximum budget of ${currency(budget)} and at least ${integer(beds)} bedrooms. Their median distance to campus is <strong>${med.toFixed(1)} miles</strong>.`:"No sales meet these conditions.";
+      $("q10-answer").innerHTML=!validBudget||!validBeds
+        ?'<p class="answer-summary">Enter a valid maximum budget and a whole number of bedrooms that is zero or greater.</p>'
+        :Number.isFinite(med)
+          ?`<p class="answer-summary"><strong>${integer(rs.length)} sales</strong> at ${escapeHtml(campus)} meet a maximum budget of ${currency(budget)} and at least ${integer(beds)} bedrooms.</p>${answerDetail("Campus result",[answerItem(campus,`${med.toFixed(1)} miles`,"median distance to campus")])}`
+          :`<p class="answer-summary">No sales at ${escapeHtml(campus)} meet a maximum budget of ${currency(budget)} and at least ${integer(beds)} bedrooms.</p>`;
       horizontalBar("q10-chart",Number.isFinite(med)?[{label:campus,value:med,count:rs.length}]:[],"Median miles to campus",v=>`${v.toFixed(1)} miles`);
     }
     function bindLive() {
