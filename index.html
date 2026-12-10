@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-town home sales: assignment answers</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     :root {
       color-scheme: light;
@@ -70,11 +71,9 @@
     .key-number { padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--primary-soft); }
     .key-number span { display: block; color: var(--muted); font-size: .85rem; }
     .key-number strong { display: block; margin-top: .25rem; font-size: clamp(1.15rem, 3vw, 1.55rem); }
-    .map-wrap { min-height: 28rem; margin: 1rem 0; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; background: var(--surface); }
-    #map { width: 100%; height: 28rem; display: block; }
-    .map-marker { cursor: pointer; }
-    .map-marker circle { fill: var(--primary); stroke: var(--surface); stroke-width: 3; }
-    .map-marker text { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+    .map-wrap { aspect-ratio: 8 / 5; margin: 1rem 0; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; background: var(--surface); }
+    #map { width: 100%; height: 100%; display: block; }
+    #map .map-error { margin: 1rem; color: var(--danger); }
     .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
     .compare-card { padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; }
     .table-wrap { width: 100%; margin-top: 1rem; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
@@ -97,7 +96,6 @@
       .answer-grid, .month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .range-row { grid-template-columns: 1fr 1fr; }
       .range-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
-      .map-wrap, #map { min-height: 22rem; height: 22rem; }
       .chart { min-height: 12rem; }
       th, td { padding: .5rem .35rem; font-size: .82rem; }
     }
@@ -184,7 +182,7 @@
         </div>
         <h3>Campus and city map</h3>
         <p class="muted">Markers use median latitude and longitude for each city. Select a marker to filter the explorer.</p>
-        <div class="map-wrap"><svg id="map" viewBox="0 0 800 500" role="img" aria-label="Interactive map of city locations"></svg></div>
+        <div class="map-wrap"><div id="map" role="region" aria-label="Interactive map of city locations"></div></div>
         <h3>Side-by-side comparison</h3>
         <div class="controls">
           <label>First location<select id="compare-one"></select></label>
@@ -217,6 +215,7 @@
     </div>
     <footer>Source: <code>data/college_town_home_sales.csv</code></footer>
   </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const SCOPE_MIN = 10000, SCOPE_MAX = 5000000;
     const status = document.querySelector("#status");
@@ -274,10 +273,13 @@
       return map;
     }
     function svgText(x,y,text,attrs="") { return `<text x="${x}" y="${y}" ${attrs}>${escapeHtml(text)}</text>`; }
+    function chartLabelMargin(items, minimum=210) {
+      return Math.max(minimum,...items.map(d=>String(d.label).length*7.5+20));
+    }
     function horizontalBar(container, items, label, formatter, maxOverride) {
       const el=$(container); const usable=items.filter(d=>d.value!==null&&d.value!==undefined&&Number.isFinite(d.value));
       if(!usable.length){ el.innerHTML="<p class='muted'>No data for these settings.</p>"; return; }
-      const width=1100, left=210, right=320, top=20, row=34, height=Math.max(220,top+usable.length*row+35);
+      const width=1100, left=chartLabelMargin(usable), right=320, top=20, row=34, height=Math.max(220,top+usable.length*row+35);
       const max=maxOverride ?? (Math.max(...usable.map(d=>d.value)) || 1);
       let out=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}">`;
       usable.forEach((d,i)=>{
@@ -290,7 +292,7 @@
       el.innerHTML=out+"</svg>";
     }
     function pairedBar(container, items, label, firstName, secondName, formatter) {
-      const el=$(container), width=1250, left=220, right=390, top=35, groupHeight=48;
+      const el=$(container), width=1250, left=chartLabelMargin(items,220), right=390, top=35, groupHeight=48;
       const max=Math.max(...items.flatMap(d=>[d.first,d.second]).filter(Number.isFinite))||1;
       if(!items.length){el.innerHTML="<p class='muted'>No data.</p>";return;}
       let out=`<svg viewBox="0 0 ${width} ${top+items.length*groupHeight+15}" role="img" aria-label="${escapeHtml(label)}">`;
@@ -306,7 +308,7 @@
       el.innerHTML=out+"</svg>";
     }
     function divergingBar(container, items, label, formatter) {
-      const el=$(container), width=1100, left=210, right=250, plotRight=width-right, center=(left+plotRight)/2, halfWidth=(plotRight-left)/2, top=20, row=34;
+      const el=$(container), width=1100, left=chartLabelMargin(items), right=250, plotRight=width-right, center=(left+plotRight)/2, halfWidth=(plotRight-left)/2, top=20, row=34;
       const max=Math.max(...items.map(d=>Math.abs(d.value)).filter(Number.isFinite))||1;
       let out=`<svg viewBox="0 0 ${width} ${top+items.length*row+35}" role="img" aria-label="${escapeHtml(label)}">`;
       out+=`<line class="grid-line" x1="${center}" x2="${center}" y1="8" y2="${top+items.length*row}"/>`;
@@ -316,6 +318,26 @@
         out+=svgText(left-10,y+12,d.label,"text-anchor='end'");
         out+=`<rect class="${d.value<0?'bar-alt':'bar'}" x="${x}" y="${y}" width="${Math.max(1,barWidth)}" height="20" rx="3"><title>${escapeHtml(d.label)}: ${escapeHtml(formatter(d.value))}</title></rect>`;
         out+=svgText(width-right+10,y+15,formatter(d.value),"font-weight='700'");
+      });
+      el.innerHTML=out+"</svg>";
+    }
+    function dotPlot(container, items, label, formatter) {
+      const el=$(container);
+      if(!items.length){el.innerHTML="<p class='muted'>No data.</p>";return;}
+      const width=1100,left=chartLabelMargin(items),right=150,top=20,row=34,plotRight=width-right;
+      const height=top+items.length*row+42,max=Math.max(...items.map(d=>d.value).filter(Number.isFinite))||1;
+      const x=value=>left+(value/max)*(plotRight-left);
+      let out=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(label)}">`;
+      for(let i=0;i<=4;i++){
+        const value=max*i/4,xx=x(value);
+        out+=`<line class="grid-line" x1="${xx}" x2="${xx}" y1="${top}" y2="${top+items.length*row}"/>`;
+        out+=svgText(xx,top+items.length*row+24,formatter(value),"text-anchor='middle' class='muted-text'");
+      }
+      items.forEach((d,i)=>{
+        const cy=top+i*row+12, cx=x(d.value);
+        out+=svgText(left-10,cy+4,d.label,"text-anchor='end'");
+        out+=`<circle class="dot" cx="${cx}" cy="${cy}" r="6"><title>${escapeHtml(d.label)}: ${escapeHtml(formatter(d.value))}</title></circle>`;
+        out+=svgText(cx+10,cy+4,formatter(d.value),"font-weight='700'");
       });
       el.innerHTML=out+"</svg>";
     }
@@ -388,7 +410,7 @@
       }).filter(d=>Number.isFinite(d.value)).sort((a,b)=>b.value-a.value);
       const slow=q5[0], fast=q5[q5.length-1], slowTies=q5.filter(d=>d.value===slow.value), fastTies=q5.filter(d=>d.value===fast.value);
       $("q5-answer").innerHTML=`Slowest: ${slowTies.map(d=>`<strong>${escapeHtml(d.label)}, ${oneDecimal(d.value)} days</strong>`).join(", ")}. Fastest: ${fastTies.map(d=>`<strong>${escapeHtml(d.label)}, ${oneDecimal(d.value)} days</strong>`).join(", ")}.`;
-      horizontalBar("q5-chart",q5,"Median days on market",oneDecimal);
+      dotPlot("q5-chart",q5,"Median days on market by campus area",v=>`${oneDecimal(v)} days`);
 
       const q6=campuses.map(campus=>{
         const rows=records.filter(r=>r.university===campus&&inScope(r));
@@ -439,20 +461,32 @@
     }
     function renderMap() {
       const map=$("map"), cityMap=new Map();
+      if(!window.L){
+        map.innerHTML='<p class="map-error">The map could not load. Check your connection and reload the page.</p>';
+        throw new Error("The Leaflet map library could not be loaded.");
+      }
       records.forEach(r=>{const label=cityLabel(r);if(!cityMap.has(label))cityMap.set(label,[]);cityMap.get(label).push(r);});
-      const lats=[],lngs=[];cityMap.forEach(rs=>{lats.push(median(rs.map(r=>number(r.latitude)).filter(Number.isFinite)));lngs.push(median(rs.map(r=>number(r.longitude)).filter(Number.isFinite)));});
-      const lo=Math.min(...lngs), maxLng=Math.max(...lngs), maxLat=Math.max(...lats), minLat=Math.min(...lats);
-      const x=lng=>(lng-lo)/(maxLng-lo||1)*700+50, y=lat=>450-(lat-minLat)/(maxLat-minLat||1)*400;
-      let out=`<rect x="0" y="0" width="800" height="500" fill="var(--primary-soft)"/><path d="M45 415 L180 370 L275 390 L370 300 L480 330 L610 240 L755 270" fill="none" stroke="var(--grid)" stroke-width="18"/>`;
-      cityMap.forEach((rs,city)=>{
-        const cx=x(median(rs.map(r=>number(r.longitude)).filter(Number.isFinite))), cy=y(median(rs.map(r=>number(r.latitude)).filter(Number.isFinite)));
-        out+=`<g class="map-marker" data-city="${escapeHtml(city)}" tabindex="0" role="button" aria-label="Filter by ${escapeHtml(city)}"><circle cx="${cx}" cy="${cy}" r="10"/><text x="${cx+12}" y="${cy-10}">${escapeHtml(city)}</text></g>`;
+      const points=[...cityMap].map(([city,rs])=>({
+        city,
+        lat:median(rs.map(r=>number(r.latitude)).filter(Number.isFinite)),
+        lng:median(rs.map(r=>number(r.longitude)).filter(Number.isFinite))
+      })).filter(d=>Number.isFinite(d.lat)&&Number.isFinite(d.lng));
+      const cityMapView=L.map(map,{scrollWheelZoom:false});
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+        maxZoom:19,
+        attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(cityMapView);
+      const markers=L.featureGroup().addTo(cityMapView);
+      points.forEach(point=>{
+        const marker=L.marker([point.lat,point.lng],{title:point.city,alt:`Filter by ${point.city}`})
+          .bindTooltip(point.city)
+          .bindPopup(`<strong>${escapeHtml(point.city)}</strong><br>Select this marker to filter matching sales.`);
+        marker.on("click",()=>{
+          $("filter-city").value=point.city;$("filter-campus").value="";renderExplorer();
+        });
+        marker.addTo(markers);
       });
-      map.innerHTML=out;
-      map.querySelectorAll(".map-marker").forEach(mark=>{
-        const selectCity=()=>{$("filter-city").value=mark.dataset.city;$("filter-campus").value="";renderExplorer();mark.scrollIntoView({block:"center",behavior:"smooth"});};
-        mark.addEventListener("click",selectCity);mark.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")selectCity();});
-      });
+      if(points.length)cityMapView.fitBounds(markers.getBounds().pad(.08),{maxZoom:6});
     }
     function renderLive() {
       const cities=[...new Set(records.map(cityLabel))].sort();
@@ -576,8 +610,9 @@
       document.querySelectorAll("[data-sort]").forEach(button=>button.addEventListener("click",()=>{sortDirection=sortKey===button.dataset.sort&&sortDirection==="asc"?"desc":"asc";sortKey=button.dataset.sort;renderExplorer();}));
       $("theme-toggle").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
       bindLive();
-      renderFixed();renderLive();renderExplorer();renderMap();
-      page.hidden=false;status.textContent=`Loaded ${integer(records.length)} sales from data/college_town_home_sales.csv.`;
+      renderFixed();renderLive();renderExplorer();
+      page.hidden=false;renderMap();
+      status.textContent=`Loaded ${integer(records.length)} sales from data/college_town_home_sales.csv.`;
     }
     setTheme(localStorage.getItem("theme")==="dark"?"dark":"light");
     fetch("data/college_town_home_sales.csv").then(r=>{if(!r.ok)throw new Error(`Could not load the sales data (${r.status}).`);return r.text();}).then(t=>initialize(parseCsv(t))).catch(e=>{status.className="status error";status.textContent=e.message;});
