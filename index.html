@@ -158,6 +158,24 @@
         <div id="q10-answer" class="answer"></div><div id="q10-chart" class="chart"></div>
       </section>
 
+      <section class="question" aria-labelledby="insights-heading">
+        <h2 id="insights-heading">Insights</h2>
+        <article aria-labelledby="p1-heading">
+          <h3 id="p1-heading">P1. Sale-price data quality</h3>
+          <p>Some recorded sale prices are implausibly low or high. I used the inclusive $10,000-$5,000,000 range already applied to the graded price questions. This rule excludes 71 of 35,442 sales: 40 below $10,000 and 31 above $5,000,000. The mean decreases by $8,408 (1.65%), but the median is unchanged. Athens moves from 9th to 11th in mean-price rank after the rule, showing that extreme values can affect averages and rankings more than the overall median. These cutoffs define the analysis scope; they do not prove every excluded sale is erroneous.</p>
+          <div class="table-wrap">
+            <table>
+              <caption>Sale-price summary before and after applying the range</caption>
+              <thead><tr><th scope="col">Price treatment</th><th scope="col">Sales</th><th scope="col">Mean</th><th scope="col">Median</th></tr></thead>
+              <tbody>
+                <tr><td>All recorded prices</td><td>35,442</td><td>$509,380</td><td>$410,000</td></tr>
+                <tr><td>$10,000-$5,000,000 inclusive</td><td>35,371</td><td>$500,972</td><td>$410,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
       <section class="explorer-panel" aria-labelledby="explorer-heading">
         <h2 id="explorer-heading">Part 3: Explore and compare</h2>
         <div class="explorer-filters">
