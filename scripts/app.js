@@ -23,6 +23,7 @@ function parseCsv(text) {
 }
 function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
 function number(v) { const n = Number(v); return Number.isFinite(n) ? n : NaN; }
+function optionalNumber(v) { return typeof v === "string" && v.trim() === "" ? NaN : number(v); }
 function livingArea(v) { return v === null || v === undefined || (typeof v === "string" && v.trim() === "") ? NaN : number(v); }
 function finitePrice(r) { const n = number(r.sale_price); return Number.isFinite(n) ? n : NaN; }
 function cityLabel(r) { return `${r.city}, ${r.state}`; }
@@ -209,10 +210,10 @@ function sum(values){return values.reduce((a,b)=>a+(Number.isFinite(b)?b:0),0);}
 function getExplorerRows() {
   const campus=$("filter-campus").value, city=$("filter-city").value, year=$("filter-year").value, beds=number($("filter-beds").value);
   const pmin=number($("filter-price-min").value), pmax=number($("filter-price-max").value);
-  const amin=number($("area-min-number").value), amax=number($("area-max-number").value);
+  const amin=optionalNumber($("area-min-number").value), amax=optionalNumber($("area-max-number").value);
   function feature(row,key,choice){if(choice==="any")return true;const v=row[key];if(choice==="unknown")return v===""||v===null||v===undefined;if(choice==="yes")return v==="1";return v==="0";}
   return records.filter(r=>{
-    const p=finitePrice(r), area=number(r.living_area_sqft);
+    const p=finitePrice(r), area=livingArea(r.living_area_sqft);
     return (!campus||r.university===campus)&&(!city||cityLabel(r)===city)&&(!year||r.sale_date?.startsWith(year))&&
       (!$("filter-beds").value||number(r.beds)>=beds)&&(!$("filter-price-min").value||p>=pmin)&&(!$("filter-price-max").value||p<=pmax)&&
       (!Number.isFinite(amin)||!Number.isFinite(area)||area>=amin)&&(!Number.isFinite(amax)||!Number.isFinite(area)||area<=amax)&&
@@ -341,7 +342,7 @@ function bindLive() {
   ["q7-beds","q8-min","q8-max","q9-city","q9-year","q10-campus","q10-budget","q10-beds"].forEach(id=>$(id).addEventListener("change",()=>{renderLive();updateUrl();}));
 }
 function initializeRange() {
-  const areas=records.map(r=>number(r.living_area_sqft)).filter(v=>Number.isFinite(v)&&v>0), max=Math.ceil(Math.max(...areas)/100)*100;
+  const areas=records.map(r=>livingArea(r.living_area_sqft)).filter(v=>Number.isFinite(v)&&v>0), max=Math.ceil(Math.max(...areas)/100)*100;
   ["area-min-range","area-max-range"].forEach(id=>{$(id).max=max;$(id).value=id.includes("min")?"0":max;});
   $("area-min-number").max=max;$("area-max-number").max=max;
   const sync=(numberId,rangeId,otherId)=>{
