@@ -38,6 +38,11 @@ button:hover, button:focus-visible, input:focus, select:focus { outline: 2px sol
 .answer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .55rem; }
 .answer-item { min-width: 0; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--primary-soft); line-height: 1.45; overflow-wrap: anywhere; }
 .answer-item strong { display: block; margin-bottom: .15rem; }
+.q10-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .75rem 0; }
+.q10-stats > div { display: grid; gap: .2rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--primary-soft); }
+.q10-stats span { font-size: .9rem; }
+.q10-stats strong { color: var(--primary); font-size: 1.5rem; }
+.q10-chart-note { margin: .5rem 0 0; color: var(--muted); font-size: .9rem; }
 .month-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .month-grid .answer-item { text-align: center; }
 .chart { width: 100%; min-height: 18rem; margin-top: .75rem; }
@@ -50,6 +55,10 @@ button:hover, button:focus-visible, input:focus, select:focus { outline: 2px sol
 .chart .line { fill: none; stroke: var(--primary); stroke-width: 3; }
 .chart .dot { fill: var(--primary); }
 .chart .dot-alt { fill: var(--accent); }
+.chart .box-whisker { stroke: var(--muted); stroke-width: 2; }
+.chart .box-body { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 2; }
+.chart .box-median { stroke: var(--accent); stroke-width: 4; }
+.chart .box-outlier { fill: var(--accent); stroke: var(--surface); stroke-width: 1; }
 .controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
 .controls label, .live-controls label { display: grid; gap: .35rem; font-weight: 700; }
 .controls label, .live-controls label { min-width: 0; }
