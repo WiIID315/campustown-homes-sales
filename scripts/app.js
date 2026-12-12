@@ -74,6 +74,37 @@ function horizontalBar(container, items, label, formatter, maxOverride) {
   });
   el.innerHTML=out+"</svg>";
 }
+function quantile(sortedValues, probability) {
+  const position=(sortedValues.length-1)*probability, lower=Math.floor(position), upper=Math.ceil(position);
+  return sortedValues[lower]+(sortedValues[upper]-sortedValues[lower])*(position-lower);
+}
+function boxPlot(container, values, label) {
+  const el=$(container), sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!sorted.length){el.innerHTML="<p class='muted'>No data for these settings.</p>";return;}
+  const q1=quantile(sorted,.25), med=quantile(sorted,.5), q3=quantile(sorted,.75), iqr=q3-q1;
+  const lowFence=q1-1.5*iqr, highFence=q3+1.5*iqr;
+  const low=sorted.find(v=>v>=lowFence), high=[...sorted].reverse().find(v=>v<=highFence);
+  const outliers=sorted.filter(v=>v<lowFence||v>highFence), max=sorted[sorted.length-1]||1;
+  const width=1100,left=70,right=70,top=28,plotBottom=175,centerY=96,plotRight=width-right;
+  const x=value=>left+(value/max)*(plotRight-left);
+  let out=`<svg viewBox="0 0 ${width} 220" role="img" aria-label="${escapeHtml(label)}. ${integer(sorted.length)} sales; first quartile ${q1.toFixed(1)} miles, median ${med.toFixed(1)} miles, third quartile ${q3.toFixed(1)} miles; whiskers from ${low.toFixed(1)} to ${high.toFixed(1)} miles; ${integer(outliers.length)} outliers.">`;
+  for(let i=0;i<=4;i++){
+    const value=max*i/4,xx=x(value);
+    out+=`<line class="grid-line" x1="${xx}" x2="${xx}" y1="${top}" y2="${plotBottom}"/>`;
+    out+=svgText(xx,plotBottom+25,`${value.toFixed(1)} mi`,"text-anchor='middle' class='muted-text'");
+  }
+  out+=`<line class="box-whisker" x1="${x(low)}" x2="${x(high)}" y1="${centerY}" y2="${centerY}"/>`;
+  out+=`<line class="box-whisker" x1="${x(low)}" x2="${x(low)}" y1="${centerY-15}" y2="${centerY+15}"/>`;
+  out+=`<line class="box-whisker" x1="${x(high)}" x2="${x(high)}" y1="${centerY-15}" y2="${centerY+15}"/>`;
+  out+=`<rect class="box-body" x="${x(q1)}" y="${centerY-22}" width="${Math.max(2,x(q3)-x(q1))}" height="44" rx="3"><title>Middle 50%: ${q1.toFixed(1)} to ${q3.toFixed(1)} miles</title></rect>`;
+  out+=`<line class="box-median" x1="${x(med)}" x2="${x(med)}" y1="${centerY-22}" y2="${centerY+22}"><title>Median: ${med.toFixed(1)} miles</title></line>`;
+  outliers.forEach((value,i)=>{
+    const y=centerY+((i%5)-2)*5;
+    out+=`<circle class="box-outlier" cx="${x(value)}" cy="${y}" r="4"><title>Outlier: ${value.toFixed(1)} miles</title></circle>`;
+  });
+  out+=svgText((left+plotRight)/2,215,"Straight-line distance to campus","text-anchor='middle' class='muted-text'");
+  el.innerHTML=out+"</svg>";
+}
 function pairedBar(container, items, label, firstName, secondName, formatter) {
   const el=$(container), width=1250, left=chartLabelMargin(items,220), right=390, top=35, groupHeight=48;
   const max=Math.max(...items.flatMap(d=>[d.first,d.second]).filter(Number.isFinite))||1;
@@ -333,9 +364,9 @@ function renderLive() {
   $("q10-answer").innerHTML=!validBudget||!validBeds
     ?'<p class="answer-summary">Enter a valid maximum budget and a whole number of bedrooms that is zero or greater.</p>'
     :Number.isFinite(med)
-      ?`<p class="answer-summary"><strong>${integer(rs.length)} sales</strong> at ${escapeHtml(campus)} meet a maximum budget of ${currency(budget)} and at least ${integer(beds)} bedrooms.</p>${answerDetail("Campus result",[answerItem(campus,`${med.toFixed(1)} miles`,"median distance to campus")])}`
+      ?`<p class="answer-summary">Matching sales at <strong>${escapeHtml(campus)}</strong> priced at or below <strong>${currency(budget)}</strong> with at least <strong>${integer(beds)} bedrooms</strong>:</p><div class="q10-stats"><div><span class="muted">Median distance</span><strong>${med.toFixed(1)} mi</strong></div><div><span class="muted">Matching sales</span><strong>${integer(rs.length)}</strong></div></div><p class="q10-chart-note">The box spans the middle 50% of distances; whiskers reach the furthest values within 1.5 times the interquartile range, and dots mark outliers.</p>`
       :`<p class="answer-summary">No sales at ${escapeHtml(campus)} meet a maximum budget of ${currency(budget)} and at least ${integer(beds)} bedrooms.</p>`;
-  horizontalBar("q10-chart",Number.isFinite(med)?[{label:campus,value:med,count:rs.length}]:[],"Median miles to campus",v=>`${v.toFixed(1)} miles`);
+  boxPlot("q10-chart",ds,"Distance to campus for matching sales");
 }
 function bindLive() {
   ["q7-beds","q8-min","q8-max","q9-city","q9-year","q10-campus","q10-budget","q10-beds"].forEach(id=>$(id).addEventListener("input",()=>{renderLive();updateUrl();}));
