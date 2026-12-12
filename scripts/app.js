@@ -23,6 +23,7 @@ function parseCsv(text) {
 }
 function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
 function number(v) { const n = Number(v); return Number.isFinite(n) ? n : NaN; }
+function livingArea(v) { return v === null || v === undefined || (typeof v === "string" && v.trim() === "") ? NaN : number(v); }
 function finitePrice(r) { const n = number(r.sale_price); return Number.isFinite(n) ? n : NaN; }
 function cityLabel(r) { return `${r.city}, ${r.state}`; }
 function mean(values) { return values.length ? values.reduce((a,b) => a+b,0) / values.length : NaN; }
@@ -219,7 +220,7 @@ function getExplorerRows() {
   });
 }
 function renderExplorer() {
-  const rows=getExplorerRows(), ps=rows.map(r=>finitePrice(r)).filter(Number.isFinite), areas=rows.map(r=>number(r.living_area_sqft)).filter(Number.isFinite);
+  const rows=getExplorerRows(), ps=rows.map(r=>finitePrice(r)).filter(Number.isFinite), areas=rows.map(r=>livingArea(r.living_area_sqft)).filter(Number.isFinite);
   $("key-count").textContent=integer(rows.length); $("key-median").textContent=currency(median(ps)); $("key-area").textContent=`${integer(median(areas))} sq ft`;
   const sorted=[...rows].sort((a,b)=>{
     let av=a[sortKey]??"", bv=b[sortKey]??"", cmp;
